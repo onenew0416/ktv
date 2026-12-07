@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KTV 歌單</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f5f0fb;--ink:#2a1650;--mute:#6f5f8f;--panel:#fff;--line:#ddd2ee;--zh:#f5b83d;--en:#3fc9e0;--ko:#ff5c93;--sr:#b79cf5;--ad:#7fe0b0;--on:#2a1650}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#1b0f33;--ink:#f3ecff;--mute:#a999c9;--panel:#271648;--line:#3d2a66}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;line-height:1.6}
+main{max-width:760px;margin:0 auto;padding:24px 18px 56px}
+h1{font-size:clamp(2.4rem,9vw,3.6rem);font-weight:900;margin:8px 0 4px;letter-spacing:.04em;line-height:1.1}
+.sub{color:var(--mute);margin:0 0 28px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.card{display:flex;flex-direction:column;justify-content:space-between;min-height:130px;padding:18px;border-radius:22px;color:var(--on);text-decoration:none;transition:transform .15s}
+.card:hover{transform:translateY(-3px) rotate(-.6deg)}
+.card b{font-size:1.5rem;font-weight:900}
+.card small{font-size:.9rem;opacity:.8}
+.c-zh{background:var(--zh)}.c-en{background:var(--en)}.c-ko{background:var(--ko)}.c-sr{background:var(--sr)}.c-ad{background:var(--ad);grid-column:1/-1;min-height:90px}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.home{padding:8px 16px;border-radius:99px;border:2px solid var(--ink);color:var(--ink);font-weight:500;text-decoration:none}
+.home:hover{background:var(--ink);color:var(--bg)}
+h2{margin:0;font-size:1.8rem;font-weight:900}
+.bar{height:8px;border-radius:4px;margin-bottom:18px}
+.tablewrap{overflow-x:auto;background:var(--panel);border-radius:16px;border:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;min-width:420px}
+th,td{padding:10px 14px;text-align:left;border-bottom:1px solid var(--line)}
+th{font-weight:500;color:var(--mute);font-size:.9rem}
+tr:last-child td{border-bottom:0}
+td.no{font-weight:900;font-variant-numeric:tabular-nums}
+.del{background:none;border:0;color:var(--mute);cursor:pointer;font:inherit;padding:4px 8px;border-radius:8px}
+.del:hover{color:var(--ko)}
+.empty{padding:28px 16px;text-align:center;color:var(--mute)}
+.empty a{color:var(--ink);font-weight:500}
+.warn{background:var(--panel);border:2px solid var(--ko);border-radius:14px;padding:14px 16px;margin-bottom:18px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+label{display:block;font-weight:500;margin:0 0 6px}
+input,select{width:100%;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--panel);color:var(--ink);font:inherit}
+.row select{flex:0 0 130px;width:130px}.row input{flex:1 1 200px;width:auto}
+.field{margin-bottom:16px}
+.go{padding:13px 26px;border:0;border-radius:99px;background:var(--ad);color:#2a1650;font:inherit;font-weight:900;font-size:1.05rem;cursor:pointer}
+.go:disabled{opacity:.6;cursor:wait}
+.msg{margin-top:14px;font-weight:500;min-height:1.6em}
+.meta{color:var(--mute);margin:0 0 10px}
+.tag{display:inline-block;padding:1px 10px;border-radius:99px;font-size:.85rem;color:#2a1650}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import{getFirestore,collection,onSnapshot,doc,runTransaction,deleteDoc}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+// ===== 把 Firebase 主控台的設定貼在這裡 =====
+const firebaseConfig={
+ apiKey:"AIzaSyBpCiguEQ2KrtwwFGipxAw7D0aZXo5UYig",
+ authDomain:"ktv-list.firebaseapp.com",
+ projectId:"ktv-list",
+ storageBucket:"ktv-list.firebasestorage.app",
+ messagingSenderId:"1063645557683",
+ appId:"1:1063645557683:web:04482fd704d60bf78391c6"
+};
+// ==========================================
+
+const L={zh:{n:'國/台語',c:'var(--zh)',k:'c-zh'},en:{n:'英語',c:'var(--en)',k:'c-en'},ko:{n:'韓語',c:'var(--ko)',k:'c-ko'}};
+const configured=!firebaseConfig.apiKey.startsWith('YOUR');
+let D={zh:[],en:[],ko:[]},ready=false,err='',db=null;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sorted=l=>l.slice().sort((a,b)=>String(a.no).localeCompare(String(b.no),undefined,{numeric:true}));
+const $=id=>document.getElementById(id);
+const HOME='<a class="home" href="#home">回首頁</a>';
+const top=(t,back)=>'<div class="top">'+HOME+(back?'<a class="home" href="#manage">返回管理</a>':'')+'<h2>'+t+'</h2></div>';
+const banner=()=>!configured?'<div class="warn">尚未設定 Firebase。請打開這個檔案，把 <b>firebaseConfig</b> 換成你自己的設定。</div>':err?'<div class="warn">'+esc(err)+'</div>':'';
+
+function rows(list,showLang,delLang){
+ if(!ready&&configured)return '<div class="empty">載入中…</div>';
+ if(!list.length)return '<div class="empty">還沒有歌曲。<a href="#add">新增歌曲</a></div>';
+ let h='<div class="tablewrap"><table><thead><tr><th>曲號</th><th>歌名</th><th>歌手</th>'+(showLang?'<th>語言</th>':'')+(delLang?'<th></th>':'')+'</tr></thead><tbody>';
+ list.forEach(s=>{
+  h+='<tr><td class="no">'+esc(s.no)+'</td><td>'+esc(s.t)+'</td><td>'+esc(s.a)+'</td>';
+  if(showLang)h+='<td><span class="tag" style="background:'+L[s.l].c+'">'+L[s.l].n+'</span></td>';
+  if(delLang)h+='<td><button class="del" data-l="'+(s.l||delLang)+'" data-n="'+esc(s.no)+'">刪除</button></td>';
+  h+='</tr>'});
+ return h+'</tbody></table></div>'}
+
+function home(){
+ let h='<h1>🎤 KTV 歌單</h1><p class="sub">選一個語言，或直接搜尋歌曲。</p>'+banner()+'<div class="grid">';
+ ['zh','en','ko'].forEach(k=>{h+='<a class="card '+L[k].k+'" href="#'+k+'"><b>'+({zh:'🇹🇼',en:'🇺🇸',ko:'🇰🇷'})[k]+' '+L[k].n+'</b><small>'+D[k].length+' 首歌</small></a>'});
+ h+='<a class="card c-sr" href="#search"><b>🔍 搜尋</b><small>用歌名或歌手找歌</small></a>';
+ h+='<a class="card c-ad" href="#manage"><b>📄 管理歌曲資料</b><small>新增歌曲、刪除歌曲</small></a></div>';
+ return h}
+const lang=k=>top(({zh:'🇹🇼',en:'🇺🇸',ko:'🇰🇷'})[k]+' '+L[k].n)+banner()+'<div class="bar" style="background:'+L[k].c+'"></div>'+rows(sorted(D[k]),false,null);
+const search=()=>top('🔍 搜尋')+banner()+'<div class="row"><select id="by" aria-label="搜尋方式"><option value="t">歌名</option><option value="a">歌手</option></select><input id="q" type="search" placeholder="輸入關鍵字" aria-label="關鍵字" autocomplete="off"></div><p class="meta" id="cnt"></p><div id="res"></div>';
+const del=()=>top('🗑️ 刪除歌曲',true)+banner()+'<p class="meta">先搜尋出要刪除的歌曲，再按「刪除」。</p><div class="row"><select id="by" aria-label="搜尋方式"><option value="t">歌名</option><option value="a">歌手</option></select><input id="q" type="search" placeholder="輸入關鍵字" aria-label="關鍵字" autocomplete="off"></div><p class="meta" id="cnt"></p><div id="res"></div>';
+const manage=()=>top('📄 管理歌曲資料')+banner()+'<div class="grid"><a class="card c-ad" href="#add" style="grid-column:auto"><b>➕ 新增歌曲</b><small>輸入曲號、歌名、歌手</small></a><a class="card c-ko" href="#delete"><b>🗑️ 刪除歌曲</b><small>先搜尋，再刪除</small></a></div>';
+function runSearch(isDel){
+ const by=$('by').value,q=$('q').value.trim().toLowerCase(),out=[];
+ if(!q){$('cnt').textContent=isDel?'請先搜尋，才會顯示可刪除的歌曲。':'輸入關鍵字後會顯示符合的歌曲。';$('res').innerHTML='';return}
+ ['zh','en','ko'].forEach(k=>D[k].forEach(s=>{if(String(s[by]).toLowerCase().includes(q))out.push({no:s.no,t:s.t,a:s.a,l:k})}));
+ $('cnt').textContent='找到 '+out.length+' 首';
+ $('res').innerHTML=out.length?rows(sorted(out),true,isDel?'x':null):'<div class="empty">沒有符合的歌曲，換個關鍵字試試。</div>'}
+const add=()=>top('➕ 新增歌曲',true)+banner()+'<form id="f" autocomplete="off"><div class="field"><label for="l">語言</label><select id="l"><option value="zh">國/台語</option><option value="en">英語</option><option value="ko">韓語</option></select></div><div class="field"><label for="no">曲號</label><input id="no" required></div><div class="field"><label for="t">歌名</label><input id="t" required></div><div class="field"><label for="a">歌手</label><input id="a" required></div><button class="go" type="submit" id="sub">新增歌曲</button><div class="msg" id="msg" role="status"></div></form>';
+function dupErr(no,k){
+ const msg='曲號 '+no+' 已經存在'+(k?'（在「'+L[k].n+'」）':'')+'，曲號不能重複，請換一個曲號。';
+ $('msg').textContent=msg;$('sub').disabled=false;$('no').focus();$('no').select();alert(msg)}
+function bindAdd(){
+ $('f').onsubmit=async e=>{
+  e.preventDefault();
+  const k=$('l').value,no=$('no').value.trim(),t=$('t').value.trim(),a=$('a').value.trim(),m=$('msg');
+  if(!configured){m.textContent='請先設定 Firebase。';return}
+  if(!no||!t||!a){m.textContent='請填寫曲號、歌名、歌手。';return}
+  const dup=['zh','en','ko'].find(x=>D[x].some(s=>s.no===no));
+  if(dup){dupErr(no,dup);return}
+  $('sub').disabled=true;
+  try{
+   const ref=doc(db,'songs',encodeURIComponent(no));
+   await runTransaction(db,async tx=>{if((await tx.get(ref)).exists())throw new Error('DUP');tx.set(ref,{lang:k,no:no,t:t,a:a})});
+   m.innerHTML='已新增到「'+L[k].n+'」。<a href="#'+k+'">查看'+L[k].n+'歌單</a>';
+   ['no','t','a'].forEach(i=>$(i).value='');$('no').focus();
+  }catch(x){if(x.message==='DUP')dupErr(no);else m.textContent='新增失敗：'+x.message}
+  $('sub').disabled=false}}
+
+function route(){
+ const r=(location.hash||'#home').slice(1),app=$('app');
+ if(L[r])app.innerHTML=lang(r);
+ else if(r==='search'){app.innerHTML=search();$('by').onchange=()=>runSearch();$('q').oninput=()=>runSearch();runSearch()}
+ else if(r==='delete'){app.innerHTML=del();$('by').onchange=()=>runSearch(true);$('q').oninput=()=>runSearch(true);runSearch(true)}
+ else if(r==='manage')app.innerHTML=manage()
+ else if(r==='add'){app.innerHTML=add();bindAdd()}
+ else app.innerHTML=home();
+ window.scrollTo(0,0)}
+
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('.del');if(!b)return;
+ if(b.dataset.armed){
+  const it=(D[b.dataset.l]||[]).find(s=>s.no===b.dataset.n);
+  try{if(it)await deleteDoc(doc(db,'songs',it.id))}catch(x){err='刪除失敗：'+x.message;route()}
+  return}
+ b.dataset.armed='1';b.textContent='確定刪除？';
+ setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent='刪除'}},3000)});
+addEventListener('hashchange',route);
+
+if(configured){
+ db=getFirestore(initializeApp(firebaseConfig));
+ onSnapshot(collection(db,'songs'),snap=>{
+  const n={zh:[],en:[],ko:[]};
+  snap.forEach(d=>{const s=d.data();if(n[s.lang])n[s.lang].push({id:d.id,no:s.no,t:s.t,a:s.a})});
+  D=n;ready=true;err='';
+  const r=(location.hash||'#home').slice(1);
+  if(r==='add')return;
+  if(r==='search')runSearch();else if(r==='delete')runSearch(true);else route();
+ },x=>{err='無法讀取資料庫：'+x.message+'（請檢查 Firestore 規則與設定）';ready=true;route()});
+}
+route();
+</script>
+</body>
+</html>
