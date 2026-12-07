@@ -9,25 +9,25 @@
 :root{--bg:#f5f0fb;--ink:#2a1650;--mute:#6f5f8f;--panel:#fff;--line:#ddd2ee;--zh:#f5b83d;--en:#3fc9e0;--ko:#ff5c93;--sr:#b79cf5;--ad:#7fe0b0;--on:#2a1650}
 @media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#1b0f33;--ink:#f3ecff;--mute:#a999c9;--panel:#271648;--line:#3d2a66}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;line-height:1.6}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;line-height:1.6;text-align:center}
 main{max-width:760px;margin:0 auto;padding:24px 18px 56px}
 h1{font-size:clamp(2.4rem,9vw,3.6rem);font-weight:900;margin:8px 0 4px;letter-spacing:.04em;line-height:1.1}
 .sub{color:var(--mute);margin:0 0 28px}
 .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
-.card{display:flex;flex-direction:column;justify-content:space-between;min-height:130px;padding:18px;border-radius:22px;color:var(--on);text-decoration:none;transition:transform .15s}
+.card{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;min-height:130px;padding:18px;border-radius:22px;color:var(--on);text-decoration:none;transition:transform .15s}
 .card:hover{transform:translateY(-3px) rotate(-.6deg)}
 .card b{font-size:1.5rem;font-weight:900}
 .card small{font-size:.9rem;opacity:.8}
 .c-zh{background:var(--zh)}.c-en{background:var(--en)}.c-ko{background:var(--ko)}.c-sr{background:var(--sr)}.c-ad{background:var(--ad);grid-column:1/-1;min-height:90px}
 a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
-.top{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.top{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px;margin-bottom:18px}
 .home{padding:8px 16px;border-radius:99px;border:2px solid var(--ink);color:var(--ink);font-weight:500;text-decoration:none}
 .home:hover{background:var(--ink);color:var(--bg)}
-h2{margin:0;font-size:1.8rem;font-weight:900}
+h2{margin:0;font-size:1.8rem;font-weight:900;flex:1 0 100%;order:2}
 .bar{height:8px;border-radius:4px;margin-bottom:18px}
-.tablewrap{overflow-x:auto;background:var(--panel);border-radius:16px;border:1px solid var(--line)}
-table{width:100%;border-collapse:collapse;min-width:420px}
-th,td{padding:10px 14px;text-align:left;border-bottom:1px solid var(--line)}
+.tablewrap{overflow:hidden;background:var(--panel);border-radius:16px;border:1px solid var(--line)}
+table{width:100%;table-layout:fixed;border-collapse:collapse}
+th,td{padding:10px 6px;text-align:center;border-bottom:1px solid var(--line);overflow-wrap:anywhere;word-break:break-word}
 th{font-weight:500;color:var(--mute);font-size:.9rem}
 tr:last-child td{border-bottom:0}
 td.no{font-weight:900;font-variant-numeric:tabular-nums}
@@ -38,7 +38,7 @@ td.no{font-weight:900;font-variant-numeric:tabular-nums}
 .warn{background:var(--panel);border:2px solid var(--ko);border-radius:14px;padding:14px 16px;margin-bottom:18px}
 .row{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
 label{display:block;font-weight:500;margin:0 0 6px}
-input,select{width:100%;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--panel);color:var(--ink);font:inherit}
+input,select{width:100%;text-align:center;text-align-last:center;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--panel);color:var(--ink);font:inherit}
 .row select{flex:0 0 130px;width:130px}.row input{flex:1 1 200px;width:auto}
 .field{margin-bottom:16px}
 .go{padding:13px 26px;border:0;border-radius:99px;background:var(--ad);color:#2a1650;font:inherit;font-weight:900;font-size:1.05rem;cursor:pointer}
@@ -46,6 +46,13 @@ input,select{width:100%;padding:12px 14px;border-radius:12px;border:2px solid va
 .msg{margin-top:14px;font-weight:500;min-height:1.6em}
 .meta{color:var(--mute);margin:0 0 10px}
 .tag{display:inline-block;padding:1px 10px;border-radius:99px;font-size:.85rem;color:#2a1650}
+.row{justify-content:center}
+.act{display:block;margin:3px auto;padding:4px 8px;border-radius:8px;border:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:.9rem;cursor:pointer}
+.act:hover{border-color:var(--ink)}
+.edit-panel{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:16px;margin-bottom:16px}
+.edit-panel h3{margin:0 0 12px}
+.ghost{padding:13px 22px;border-radius:99px;border:2px solid var(--ink);background:none;color:var(--ink);font:inherit;font-weight:500;font-size:1.05rem;cursor:pointer;margin-left:8px}
+@media (max-width:480px){main{padding:16px 10px 48px}th,td{font-size:.85rem;padding:8px 3px}.tag{font-size:.75rem;padding:1px 6px}.act{font-size:.8rem;padding:3px 4px}}
 </style>
 </head>
 <body>
@@ -75,14 +82,15 @@ const HOME='<a class="home" href="#home">回首頁</a>';
 const top=(t,back)=>'<div class="top">'+HOME+(back?'<a class="home" href="#manage">返回管理</a>':'')+'<h2>'+t+'</h2></div>';
 const banner=()=>!configured?'<div class="warn">尚未設定 Firebase。請打開這個檔案，把 <b>firebaseConfig</b> 換成你自己的設定。</div>':err?'<div class="warn">'+esc(err)+'</div>':'';
 
-function rows(list,showLang,delLang){
+function rows(list,showLang,ops){
  if(!ready&&configured)return '<div class="empty">載入中…</div>';
  if(!list.length)return '<div class="empty">還沒有歌曲。<a href="#add">新增歌曲</a></div>';
- let h='<div class="tablewrap"><table><thead><tr><th>曲號</th><th>歌名</th><th>歌手</th>'+(showLang?'<th>語言</th>':'')+(delLang?'<th></th>':'')+'</tr></thead><tbody>';
+ const w=ops?[15,31,17,15,22]:showLang?[18,42,24,16]:[20,56,24];
+ let h='<div class="tablewrap"><table><colgroup>'+w.map(x=>'<col style="width:'+x+'%">').join('')+'</colgroup><thead><tr><th>曲號</th><th>歌名</th><th>歌手</th>'+(showLang?'<th>語言</th>':'')+(ops?'<th>操作</th>':'')+'</tr></thead><tbody>';
  list.forEach(s=>{
   h+='<tr><td class="no">'+esc(s.no)+'</td><td>'+esc(s.t)+'</td><td>'+esc(s.a)+'</td>';
   if(showLang)h+='<td><span class="tag" style="background:'+L[s.l].c+'">'+L[s.l].n+'</span></td>';
-  if(delLang)h+='<td><button class="del" data-l="'+(s.l||delLang)+'" data-n="'+esc(s.no)+'">刪除</button></td>';
+  if(ops)h+='<td><button class="act edit" data-l="'+s.l+'" data-n="'+esc(s.no)+'">編輯</button><button class="act del" data-l="'+s.l+'" data-n="'+esc(s.no)+'">刪除</button></td>';
   h+='</tr>'});
  return h+'</tbody></table></div>'}
 
@@ -94,18 +102,38 @@ function home(){
  return h}
 const lang=k=>top(({zh:'🇹🇼',en:'🇺🇸',ko:'🇰🇷'})[k]+' '+L[k].n)+banner()+'<div class="bar" style="background:'+L[k].c+'"></div>'+rows(sorted(D[k]),false,null);
 const search=()=>top('🔍 搜尋')+banner()+'<div class="row"><select id="by" aria-label="搜尋方式"><option value="t">歌名</option><option value="a">歌手</option></select><input id="q" type="search" placeholder="輸入關鍵字" aria-label="關鍵字" autocomplete="off"></div><p class="meta" id="cnt"></p><div id="res"></div>';
-const del=()=>top('🗑️ 刪除歌曲',true)+banner()+'<p class="meta">先搜尋出要刪除的歌曲，再按「刪除」。</p><div class="row"><select id="by" aria-label="搜尋方式"><option value="t">歌名</option><option value="a">歌手</option></select><input id="q" type="search" placeholder="輸入關鍵字" aria-label="關鍵字" autocomplete="off"></div><p class="meta" id="cnt"></p><div id="res"></div>';
-const manage=()=>top('📄 管理歌曲資料')+banner()+'<div class="grid"><a class="card c-ad" href="#add" style="grid-column:auto"><b>➕ 新增歌曲</b><small>輸入曲號、歌名、歌手</small></a><a class="card c-ko" href="#delete"><b>🗑️ 刪除歌曲</b><small>先搜尋，再刪除</small></a></div>';
+const del=()=>top('🗑️ 編輯/刪除歌曲',true)+banner()+'<p class="meta">先搜尋出歌曲，再按「編輯」或「刪除」。</p><div class="row"><select id="by" aria-label="搜尋方式"><option value="t">歌名</option><option value="a">歌手</option></select><input id="q" type="search" placeholder="輸入關鍵字" aria-label="關鍵字" autocomplete="off"></div><p class="meta" id="cnt"></p><div id="ed"></div><div id="res"></div>';
+const manage=()=>top('📄 管理歌曲資料')+banner()+'<div class="grid"><a class="card c-ad" href="#add" style="grid-column:auto"><b>➕ 新增歌曲</b><small>輸入曲號、歌名、歌手</small></a><a class="card c-ko" href="#delete"><b>🗑️ 編輯/刪除歌曲</b><small>先搜尋，再編輯或刪除</small></a></div>';
 function runSearch(isDel){
  const by=$('by').value,q=$('q').value.trim().toLowerCase(),out=[];
- if(!q){$('cnt').textContent=isDel?'請先搜尋，才會顯示可刪除的歌曲。':'輸入關鍵字後會顯示符合的歌曲。';$('res').innerHTML='';return}
+ if(!q){$('cnt').textContent=isDel?'請先搜尋，才會顯示可編輯或刪除的歌曲。':'輸入關鍵字後會顯示符合的歌曲。';$('res').innerHTML='';return}
  ['zh','en','ko'].forEach(k=>D[k].forEach(s=>{if(String(s[by]).toLowerCase().includes(q))out.push({no:s.no,t:s.t,a:s.a,l:k})}));
  $('cnt').textContent='找到 '+out.length+' 首';
  $('res').innerHTML=out.length?rows(sorted(out),true,isDel?'x':null):'<div class="empty">沒有符合的歌曲，換個關鍵字試試。</div>'}
 const add=()=>top('➕ 新增歌曲',true)+banner()+'<form id="f" autocomplete="off"><div class="field"><label for="l">語言</label><select id="l"><option value="zh">國/台語</option><option value="en">英語</option><option value="ko">韓語</option></select></div><div class="field"><label for="no">曲號</label><input id="no" required></div><div class="field"><label for="t">歌名</label><input id="t" required></div><div class="field"><label for="a">歌手</label><input id="a" required></div><button class="go" type="submit" id="sub">新增歌曲</button><div class="msg" id="msg" role="status"></div></form>';
-function dupErr(no,k){
+function dupErr(no,k,p){
+ p=p||'';
  const msg='曲號 '+no+' 已經存在'+(k?'（在「'+L[k].n+'」）':'')+'，曲號不能重複，請換一個曲號。';
- $('msg').textContent=msg;$('sub').disabled=false;$('no').focus();$('no').select();alert(msg)}
+ $(p+'msg').textContent=msg;$(p+'sub').disabled=false;$(p+'no').focus();$(p+'no').select();alert(msg)}
+function openEdit(l,n){
+ const it=D[l].find(s=>s.no===n);if(!it)return;
+ const opt=k=>'<option value="'+k+'"'+(k===l?' selected':'')+'>'+L[k].n+'</option>';
+ $('ed').innerHTML='<div class="edit-panel"><h3>編輯歌曲</h3><form id="ef" autocomplete="off"><div class="field"><label for="e_l">語言</label><select id="e_l">'+opt('zh')+opt('en')+opt('ko')+'</select></div><div class="field"><label for="e_no">曲號</label><input id="e_no" required value="'+esc(it.no)+'"></div><div class="field"><label for="e_t">歌名</label><input id="e_t" required value="'+esc(it.t)+'"></div><div class="field"><label for="e_a">歌手</label><input id="e_a" required value="'+esc(it.a)+'"></div><button class="go" type="submit" id="e_sub">儲存變更</button><button class="ghost" type="button" id="e_cancel">取消</button><div class="msg" id="e_msg" role="status"></div></form></div>';
+ $('ed').scrollIntoView({behavior:'smooth',block:'center'});
+ $('e_cancel').onclick=()=>{$('ed').innerHTML=''};
+ $('ef').onsubmit=async e=>{
+  e.preventDefault();
+  const k=$('e_l').value,no=$('e_no').value.trim(),t=$('e_t').value.trim(),a=$('e_a').value.trim(),m=$('e_msg');
+  if(!no||!t||!a){m.textContent='請填寫曲號、歌名、歌手。';return}
+  if(no!==it.no){const dup=['zh','en','ko'].find(x=>D[x].some(s=>s.no===no));if(dup){dupErr(no,dup,'e_');return}}
+  $('e_sub').disabled=true;
+  try{
+   await runTransaction(db,async tx=>{
+    const old=doc(db,'songs',it.id);
+    if(no===it.no){tx.set(old,{lang:k,no:no,t:t,a:a})}
+    else{const nr=doc(db,'songs',encodeURIComponent(no));if((await tx.get(nr)).exists())throw new Error('DUP');tx.set(nr,{lang:k,no:no,t:t,a:a});tx.delete(old)}});
+   $('ed').innerHTML='<div class="edit-panel">已儲存變更。</div>';
+  }catch(x){if(x.message==='DUP')dupErr(no,null,'e_');else{m.textContent='儲存失敗：'+x.message;$('e_sub').disabled=false}}}}
 function bindAdd(){
  $('f').onsubmit=async e=>{
   e.preventDefault();
@@ -134,13 +162,13 @@ function route(){
  window.scrollTo(0,0)}
 
 document.addEventListener('click',async e=>{
+ const ed=e.target.closest('.edit');
+ if(ed){openEdit(ed.dataset.l,ed.dataset.n);return}
  const b=e.target.closest('.del');if(!b)return;
- if(b.dataset.armed){
-  const it=(D[b.dataset.l]||[]).find(s=>s.no===b.dataset.n);
-  try{if(it)await deleteDoc(doc(db,'songs',it.id))}catch(x){err='刪除失敗：'+x.message;route()}
-  return}
- b.dataset.armed='1';b.textContent='確定刪除？';
- setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent='刪除'}},3000)});
+ const it=(D[b.dataset.l]||[]).find(s=>s.no===b.dataset.n);
+ if(!it)return;
+ if(!confirm('確定要刪除這首歌嗎？\n\n曲號：'+it.no+'\n歌名：'+it.t+'\n歌手：'+it.a+'\n語言：'+L[b.dataset.l].n))return;
+ try{await deleteDoc(doc(db,'songs',it.id))}catch(x){err='刪除失敗：'+x.message;route()}});
 addEventListener('hashchange',route);
 
 if(configured){
