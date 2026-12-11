@@ -113,7 +113,7 @@ function newPage(){
  let h=top('🆕 新進歌曲')+banner();
  if(!ready&&configured)return h+'<div class="empty">載入中…</div>';
  if(!all.length)return h+'<div class="empty">還沒有新進歌曲。</div>';
- h+='<p class="meta">最近新增的 '+Math.min(all.length,50)+' 首，最新的在最上面</p><div class="tablewrap"><table><colgroup><col style="width:16%"><col style="width:18%"><col style="width:42%"><col style="width:24%"></colgroup><thead><tr><th>語言</th><th>曲號</th><th>歌名</th><th>歌手</th></tr></thead><tbody>';
+ h+='<div class="tablewrap"><table><colgroup><col style="width:16%"><col style="width:18%"><col style="width:42%"><col style="width:24%"></colgroup><thead><tr><th>語言</th><th>曲號</th><th>歌名</th><th>歌手</th></tr></thead><tbody>';
  all.slice(0,50).forEach(x=>{h+='<tr><td><span class="tag" style="background:'+L[x.l].c+'">'+L[x.l].n+'</span></td><td class="no">'+esc(x.no)+'</td><td>'+esc(x.t)+'</td><td>'+esc(x.a)+'</td></tr>'});
  return h+'</tbody></table></div>'}
 const del=()=>top('🗑️ 編輯/刪除歌曲',true)+banner()+'<p class="meta">先搜尋出歌曲，再按「編輯」或「刪除」。</p><div class="row"><select id="by" aria-label="搜尋方式"><option value="t">歌名</option><option value="a">歌手</option></select><input id="q" type="search" placeholder="輸入關鍵字" aria-label="關鍵字" autocomplete="off"></div><p class="meta" id="cnt"></p><div id="ed"></div><div id="res"></div>';
