@@ -47,6 +47,7 @@ input,select{width:100%;text-align:center;text-align-last:center;padding:12px 14
 .meta{color:var(--mute);margin:0 0 10px}
 .tag{display:inline-block;padding:1px 10px;border-radius:99px;font-size:.85rem;color:#2a1650}
 .row{justify-content:center}
+.c-new{background:#ff9f68;grid-column:1/-1;min-height:90px}
 .act{display:block;margin:3px auto;padding:4px 8px;border-radius:8px;border:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:.9rem;cursor:pointer}
 .act:hover{border-color:var(--ink)}
 .edit-panel{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:16px;margin-bottom:16px}
@@ -74,7 +75,7 @@ const firebaseConfig={
 
 const L={zh:{n:'國/台語',c:'var(--zh)',k:'c-zh'},en:{n:'英語',c:'var(--en)',k:'c-en'},ko:{n:'韓語',c:'var(--ko)',k:'c-ko'}};
 const configured=!firebaseConfig.apiKey.startsWith('YOUR');
-let D={zh:[],en:[],ko:[]},ready=false,err='',db=null;
+let D={zh:[],en:[],ko:[]},ready=false,err='',db=null,adminOn=false;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sorted=l=>l.slice().sort((a,b)=>String(a.no).localeCompare(String(b.no),undefined,{numeric:true}));
 const $=id=>document.getElementById(id);
@@ -84,7 +85,7 @@ const banner=()=>!configured?'<div class="warn">尚未設定 Firebase。請打�
 
 function rows(list,showLang,ops){
  if(!ready&&configured)return '<div class="empty">載入中…</div>';
- if(!list.length)return '<div class="empty">還沒有歌曲。<a href="#add">新增歌曲</a></div>';
+ if(!list.length)return '<div class="empty">還沒有歌曲。'+(adminOn?'<a href="#add">新增歌曲</a>':'')+'</div>';
  const w=ops?[15,31,17,15,22]:showLang?[18,42,24,16]:[20,56,24];
  let h='<div class="tablewrap"><table><colgroup>'+w.map(x=>'<col style="width:'+x+'%">').join('')+'</colgroup><thead><tr><th>曲號</th><th>歌名</th><th>歌手</th>'+(showLang?'<th>語言</th>':'')+(ops?'<th>操作</th>':'')+'</tr></thead><tbody>';
  list.forEach(s=>{
@@ -98,13 +99,26 @@ function home(){
  let h='<h1>🎤 KTV 歌單</h1><p class="sub">選一個語言，或直接搜尋歌曲。</p>'+banner()+'<div class="grid">';
  ['zh','en','ko'].forEach(k=>{h+='<a class="card '+L[k].k+'" href="#'+k+'"><b>'+({zh:'🇹🇼',en:'🇺🇸',ko:'🇰🇷'})[k]+' '+L[k].n+'</b><small>'+D[k].length+' 首歌</small></a>'});
  h+='<a class="card c-sr" href="#search"><b>🔍 搜尋</b><small>用歌名或歌手找歌</small></a>';
- h+='<a class="card c-ad" href="#manage"><b>📄 管理歌曲資料</b><small>新增歌曲、刪除歌曲</small></a></div>';
+ h+='<a class="card c-new" href="#new"><b>🆕 新進歌曲</b><small>最近新增的歌曲</small></a>';
+ if(adminOn)h+='<a class="card c-ad" href="#manage"><b>📄 管理歌曲資料</b><small>新增歌曲、刪除歌曲</small></a>';
+ h+='</div>';
  return h}
 const lang=k=>top(({zh:'🇹🇼',en:'🇺🇸',ko:'🇰🇷'})[k]+' '+L[k].n)+banner()+'<div class="bar" style="background:'+L[k].c+'"></div>'+rows(sorted(D[k]),false,null);
 const search=()=>top('🔍 搜尋')+banner()+'<div class="row"><select id="by" aria-label="搜尋方式"><option value="t">歌名</option><option value="a">歌手</option></select><input id="q" type="search" placeholder="輸入關鍵字" aria-label="關鍵字" autocomplete="off"></div><p class="meta" id="cnt"></p><div id="res"></div>';
+function newPage(){
+ const all=[];
+ ['zh','en','ko'].forEach(k=>D[k].forEach(x=>{if(x.ts)all.push({l:k,no:x.no,t:x.t,a:x.a,ts:x.ts})}));
+ all.sort((x,y)=>y.ts-x.ts);
+ let h=top('🆕 新進歌曲')+banner();
+ if(!ready&&configured)return h+'<div class="empty">載入中…</div>';
+ if(!all.length)return h+'<div class="empty">還沒有新進歌曲。</div>';
+ h+='<p class="meta">最近新增的 '+Math.min(all.length,50)+' 首，最新的在最上面</p><div class="tablewrap"><table><colgroup><col style="width:16%"><col style="width:18%"><col style="width:42%"><col style="width:24%"></colgroup><thead><tr><th>語言</th><th>曲號</th><th>歌名</th><th>歌手</th></tr></thead><tbody>';
+ all.slice(0,50).forEach(x=>{h+='<tr><td><span class="tag" style="background:'+L[x.l].c+'">'+L[x.l].n+'</span></td><td class="no">'+esc(x.no)+'</td><td>'+esc(x.t)+'</td><td>'+esc(x.a)+'</td></tr>'});
+ return h+'</tbody></table></div>'}
 const del=()=>top('🗑️ 編輯/刪除歌曲',true)+banner()+'<p class="meta">先搜尋出歌曲，再按「編輯」或「刪除」。</p><div class="row"><select id="by" aria-label="搜尋方式"><option value="t">歌名</option><option value="a">歌手</option></select><input id="q" type="search" placeholder="輸入關鍵字" aria-label="關鍵字" autocomplete="off"></div><p class="meta" id="cnt"></p><div id="ed"></div><div id="res"></div>';
 const manage=()=>top('📄 管理歌曲資料')+banner()+'<div class="grid"><a class="card c-ad" href="#add" style="grid-column:auto"><b>➕ 新增歌曲</b><small>輸入曲號、歌名、歌手</small></a><a class="card c-ko" href="#delete"><b>🗑️ 編輯/刪除歌曲</b><small>先搜尋，再編輯或刪除</small></a></div>';
 function runSearch(isDel){
+ if(!isDel&&!adminOn&&$('q').value.trim()==='OneNew'){adminOn=true;$('q').value='';alert('已開啟管理歌曲功能');}
  const by=$('by').value,q=$('q').value.trim().toLowerCase(),out=[];
  if(!q){$('cnt').textContent=isDel?'請先搜尋，才會顯示可編輯或刪除的歌曲。':'輸入關鍵字後會顯示符合的歌曲。';$('res').innerHTML='';return}
  ['zh','en','ko'].forEach(k=>D[k].forEach(s=>{if(String(s[by]).toLowerCase().includes(q))out.push({no:s.no,t:s.t,a:s.a,l:k})}));
@@ -130,8 +144,8 @@ function openEdit(l,n){
   try{
    await runTransaction(db,async tx=>{
     const old=doc(db,'songs',it.id);
-    if(no===it.no){tx.set(old,{lang:k,no:no,t:t,a:a})}
-    else{const nr=doc(db,'songs',encodeURIComponent(no));if((await tx.get(nr)).exists())throw new Error('DUP');tx.set(nr,{lang:k,no:no,t:t,a:a});tx.delete(old)}});
+    if(no===it.no){tx.set(old,{lang:k,no:no,t:t,a:a,ts:it.ts||0})}
+    else{const nr=doc(db,'songs',encodeURIComponent(no));if((await tx.get(nr)).exists())throw new Error('DUP');tx.set(nr,{lang:k,no:no,t:t,a:a,ts:it.ts||0});tx.delete(old)}});
    $('ed').innerHTML='<div class="edit-panel">已儲存變更。</div>';
   }catch(x){if(x.message==='DUP')dupErr(no,null,'e_');else{m.textContent='儲存失敗：'+x.message;$('e_sub').disabled=false}}}}
 function bindAdd(){
@@ -145,7 +159,7 @@ function bindAdd(){
   $('sub').disabled=true;
   try{
    const ref=doc(db,'songs',encodeURIComponent(no));
-   await runTransaction(db,async tx=>{if((await tx.get(ref)).exists())throw new Error('DUP');tx.set(ref,{lang:k,no:no,t:t,a:a})});
+   await runTransaction(db,async tx=>{if((await tx.get(ref)).exists())throw new Error('DUP');tx.set(ref,{lang:k,no:no,t:t,a:a,ts:Date.now()})});
    m.innerHTML='已新增到「'+L[k].n+'」。<a href="#'+k+'">查看'+L[k].n+'歌單</a>';
    ['no','t','a'].forEach(i=>$(i).value='');$('no').focus();
   }catch(x){if(x.message==='DUP')dupErr(no);else m.textContent='新增失敗：'+x.message}
@@ -153,10 +167,12 @@ function bindAdd(){
 
 function route(){
  const r=(location.hash||'#home').slice(1),app=$('app');
+ if(['manage','add','delete'].includes(r)&&!adminOn){location.hash='#home';return}
  if(L[r])app.innerHTML=lang(r);
  else if(r==='search'){app.innerHTML=search();$('by').onchange=()=>runSearch();$('q').oninput=()=>runSearch();runSearch()}
  else if(r==='delete'){app.innerHTML=del();$('by').onchange=()=>runSearch(true);$('q').oninput=()=>runSearch(true);runSearch(true)}
  else if(r==='manage')app.innerHTML=manage()
+ else if(r==='new')app.innerHTML=newPage()
  else if(r==='add'){app.innerHTML=add();bindAdd()}
  else app.innerHTML=home();
  window.scrollTo(0,0)}
@@ -175,7 +191,7 @@ if(configured){
  db=getFirestore(initializeApp(firebaseConfig));
  onSnapshot(collection(db,'songs'),snap=>{
   const n={zh:[],en:[],ko:[]};
-  snap.forEach(d=>{const s=d.data();if(n[s.lang])n[s.lang].push({id:d.id,no:s.no,t:s.t,a:s.a})});
+  snap.forEach(d=>{const s=d.data();if(n[s.lang])n[s.lang].push({id:d.id,no:s.no,t:s.t,a:s.a,ts:s.ts||0})});
   D=n;ready=true;err='';
   const r=(location.hash||'#home').slice(1);
   if(r==='add')return;
