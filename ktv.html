@@ -54,6 +54,9 @@ input,select{width:100%;text-align:center;text-align-last:center;padding:12px 14
 .act:hover{border-color:var(--ink)}
 .edit-panel{background:var(--panel);border:2px solid var(--line);border-radius:16px;padding:16px;margin-bottom:16px}
 .edit-panel h3{margin:0 0 12px}
+textarea{width:100%;min-height:200px;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-size:.95rem;text-align:left}
+.chk{display:flex;align-items:center;justify-content:center;gap:8px;margin:12px 0;font-weight:400}.chk input{width:auto}
+.bad{text-align:left;font-size:.9rem;color:var(--mute);max-height:180px;overflow:auto;margin:8px 0}
 .ghost{padding:13px 22px;border-radius:99px;border:2px solid var(--ink);background:none;color:var(--ink);font:inherit;font-weight:500;font-size:1.05rem;cursor:pointer;margin-left:8px}
 @media (max-width:480px){main{padding:16px 10px 48px}th,td{font-size:.85rem;padding:8px 3px}.tag{font-size:.75rem;padding:1px 6px}.act{font-size:.8rem;padding:3px 4px}}
 </style>
@@ -62,7 +65,7 @@ input,select{width:100%;text-align:center;text-align-last:center;padding:12px 14
 <main id="app"></main>
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import{getFirestore,collection,onSnapshot,doc,runTransaction,deleteDoc}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import{getFirestore,collection,onSnapshot,doc,runTransaction,deleteDoc,writeBatch}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 // ===== 把 Firebase 主控台的設定貼在這裡 =====
 const firebaseConfig={
@@ -117,7 +120,7 @@ function newPage(){
  all.slice(0,50).forEach(x=>{h+='<tr><td><span class="tag" style="background:'+L[x.l].c+'">'+L[x.l].n+'</span></td><td class="no">'+esc(x.no)+'</td><td>'+esc(x.t)+'</td><td>'+esc(x.a)+'</td></tr>'});
  return h+'</tbody></table></div>'}
 const del=()=>top('🗑️ 編輯/刪除歌曲',true)+banner()+'<p class="meta">先搜尋出歌曲，再按「編輯」或「刪除」。</p><div class="row"><select id="by" aria-label="搜尋方式"><option value="t">歌名</option><option value="a">歌手</option></select><input id="q" type="search" placeholder="輸入關鍵字" aria-label="關鍵字" autocomplete="off"></div><p class="meta" id="cnt"></p><div id="ed"></div><div id="res"></div>';
-const manage=()=>top('📄 管理歌曲資料')+banner()+'<div class="grid"><a class="card c-ad" href="#add" style="grid-column:span 3"><b>➕ 新增歌曲</b><small>輸入曲號、歌名、歌手</small></a><a class="card c-new" href="#delete"><b>🗑️ 編輯/刪除歌曲</b><small>先搜尋，再編輯或刪除</small></a></div>';
+const manage=()=>top('📄 管理歌曲資料')+banner()+'<div class="grid"><a class="card c-ad" href="#add" style="grid-column:span 3"><b>➕ 新增歌曲</b><small>輸入曲號、歌名、歌手</small></a><a class="card c-new" href="#delete"><b>🗑️ 編輯/刪除歌曲</b><small>先搜尋，再編輯或刪除</small></a><a class="card c-sr" href="#import" style="grid-column:span 6;min-height:90px"><b>📥 批次匯入</b><small>貼上或上傳多首歌曲一次新增</small></a></div>';
 function runSearch(isDel){
  if(!isDel&&!adminOn&&$('q').value.trim()==='OneNew'){adminOn=true;$('q').value='';alert('已開啟管理歌曲功能');}
  const by=$('by').value,q=$('q').value.trim().toLowerCase(),out=[];
@@ -149,6 +152,48 @@ function openEdit(l,n){
     else{const nr=doc(db,'songs',encodeURIComponent(no));if((await tx.get(nr)).exists())throw new Error('DUP');tx.set(nr,{lang:k,no:no,t:t,a:a,ts:it.ts||0});tx.delete(old)}});
    $('ed').innerHTML='<div class="edit-panel">已儲存變更。</div>';
   }catch(x){if(x.message==='DUP')dupErr(no,null,'e_');else{m.textContent='儲存失敗：'+x.message;$('e_sub').disabled=false}}}}
+const importPage=()=>top('📥 批次匯入',true)+banner()+'<p class="meta">每行一首，格式：語言,曲號,歌名,歌手<br>（可直接從 Excel／Google 試算表貼上，或上傳 CSV 檔）</p><div class="field"><textarea id="imp" placeholder="國/台語,85002,一樣美麗,周興哲&#10;英語,85001,You Belong With Me,Taylor Swift&#10;韓語,85000,Knock Knock,TWICE"></textarea></div><div class="field"><input type="file" id="impf" accept=".csv,.txt,text/csv,text/plain"></div><label class="chk"><input type="checkbox" id="nonew" checked>匯入的歌曲不列入「新進歌曲」</label><button class="go" type="button" id="prev">預覽</button><div class="msg" id="impres" role="status"></div><div id="impgo"></div>';
+const LMAP={'國/台語':'zh','國台語':'zh','國語':'zh','台語':'zh','國/台':'zh','zh':'zh','英語':'en','英文':'en','en':'en','韓語':'ko','韓文':'ko','ko':'ko'};
+function csvLine(l){const o=[];let c='',q=false;for(let i=0;i<l.length;i++){const ch=l[i];if(q){if(ch==='"'){if(l[i+1]==='"'){c+='"';i++}else q=false}else c+=ch}else if(ch==='"')q=true;else if(ch===','){o.push(c);c=''}else c+=ch}o.push(c);return o}
+function parseImport(text){
+ const res={ok:[],dupDb:[],dupFile:[],bad:[]},seen=new Set();
+ text.replace(/^\ufeff/,'').split(/\r?\n/).forEach((raw,i)=>{
+  if(!raw.trim())return;
+  let f=raw.includes('\t')?raw.split('\t'):csvLine(raw);
+  f=f.map(x=>x.trim());
+  if(f.length>4)f=[f[0],f[1],f.slice(2,-1).join(', '),f[f.length-1]];
+  if(f[1]==='曲號'||f[0]==='語言')return;
+  const k=LMAP[(f[0]||'').toLowerCase()]||LMAP[f[0]];
+  if(f.length<4||!k||!f[1]||!f[2]||!f[3]){res.bad.push('第 '+(i+1)+' 行：'+raw);return}
+  const o={k:k,no:f[1],t:f[2],a:f[3]};
+  if(['zh','en','ko'].some(x=>D[x].some(s=>s.no===o.no)))res.dupDb.push(o);
+  else if(seen.has(o.no))res.dupFile.push(o);
+  else{seen.add(o.no);res.ok.push(o)}});
+ return res}
+function bindImport(){
+ let cur=null;
+ $('impf').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('imp').value=r.result;$('impres').textContent='已讀取檔案，請按「預覽」。';$('impgo').innerHTML=''};r.readAsText(f,'utf-8')};
+ $('prev').onclick=()=>{
+  cur=parseImport($('imp').value);
+  const lst=(a,f)=>a.length?'<div class="bad">'+a.map(x=>esc(f(x))).join('<br>')+'</div>':'';
+  let h='可匯入 <b>'+cur.ok.length+'</b> 首';
+  if(cur.dupDb.length)h+='；曲號已存在而略過 <b>'+cur.dupDb.length+'</b> 首';
+  if(cur.dupFile.length)h+='；檔案內曲號重複而略過 <b>'+cur.dupFile.length+'</b> 首';
+  if(cur.bad.length)h+='；格式錯誤 <b>'+cur.bad.length+'</b> 行';
+  $('impres').innerHTML=h;
+  let g=lst(cur.dupDb,x=>'已存在：'+x.no+' '+x.t)+lst(cur.dupFile,x=>'檔案重複：'+x.no+' '+x.t)+lst(cur.bad,x=>x);
+  if(cur.ok.length)g+='<button class="go" type="button" id="doimp">確認匯入 '+cur.ok.length+' 首</button>';
+  $('impgo').innerHTML=g;
+  const b=$('doimp');if(b)b.onclick=async()=>{
+   if(!configured){$('impres').textContent='請先設定 Firebase。';return}
+   b.disabled=true;const base=$('nonew').checked?0:Date.now();let n=0;
+   try{
+    for(let i=0;i<cur.ok.length;i+=400){
+     const wb=writeBatch(db);
+     cur.ok.slice(i,i+400).forEach((o,j)=>wb.set(doc(db,'songs',encodeURIComponent(o.no)),{lang:o.k,no:o.no,t:o.t,a:o.a,ts:base?base+i+j:0}));
+     await wb.commit();n+=Math.min(400,cur.ok.length-i);$('impres').textContent='匯入中… '+n+' / '+cur.ok.length}
+    $('impres').innerHTML='匯入完成，共新增 '+n+' 首。';$('impgo').innerHTML='';$('imp').value='';
+   }catch(x){$('impres').textContent='匯入失敗（已完成 '+n+' 首）：'+x.message;b.disabled=false}}}}
 function bindAdd(){
  $('f').onsubmit=async e=>{
   e.preventDefault();
@@ -168,10 +213,11 @@ function bindAdd(){
 
 function route(){
  const r=(location.hash||'#home').slice(1),app=$('app');
- if(['manage','add','delete'].includes(r)&&!adminOn){location.hash='#home';return}
+ if(['manage','add','delete','import'].includes(r)&&!adminOn){location.hash='#home';return}
  if(L[r])app.innerHTML=lang(r);
  else if(r==='search'){app.innerHTML=search();$('by').onchange=()=>runSearch();$('q').oninput=()=>runSearch();runSearch()}
  else if(r==='delete'){app.innerHTML=del();$('by').onchange=()=>runSearch(true);$('q').oninput=()=>runSearch(true);runSearch(true)}
+ else if(r==='import'){app.innerHTML=importPage();bindImport()}
  else if(r==='manage')app.innerHTML=manage()
  else if(r==='new')app.innerHTML=newPage()
  else if(r==='add'){app.innerHTML=add();bindAdd()}
@@ -195,7 +241,7 @@ if(configured){
   snap.forEach(d=>{const s=d.data();if(n[s.lang])n[s.lang].push({id:d.id,no:s.no,t:s.t,a:s.a,ts:s.ts||0})});
   D=n;ready=true;err='';
   const r=(location.hash||'#home').slice(1);
-  if(r==='add')return;
+  if(r==='add'||r==='import')return;
   if(r==='search')runSearch();else if(r==='delete')runSearch(true);else route();
  },x=>{err='無法讀取資料庫：'+x.message+'（請檢查 Firestore 規則與設定）';ready=true;route()});
 }
