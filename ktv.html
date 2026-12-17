@@ -47,6 +47,11 @@ input,select{width:100%;text-align:center;text-align-last:center;padding:12px 14
 .go:disabled{opacity:.6;cursor:wait}
 .msg{margin-top:14px;font-weight:500;min-height:1.6em}
 .meta{color:var(--mute);margin:0 0 10px}
+.pager{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;margin-top:18px}
+.pgb{padding:8px 11px;border-radius:99px;border:2px solid var(--ink);background:none;color:var(--ink);font:inherit;font-size:.9rem;cursor:pointer}
+.pgb:hover:not(:disabled){background:var(--ink);color:var(--bg)}
+.pgb:disabled{opacity:.35;cursor:default}
+.pgn{min-width:56px;font-weight:900}
 .tag{display:inline-block;padding:1px 10px;border-radius:99px;font-size:.85rem;color:#2a1650}
 .row{justify-content:center}
 .c-new{background:var(--new);grid-column:span 3}
@@ -107,17 +112,22 @@ function home(){
  ['zh','en','ko'].forEach(k=>{h+='<a class="card '+L[k].k+'" href="#'+k+'"><b><span class="em">'+({zh:'🇹🇼',en:'🇺🇸',ko:'🇰🇷'})[k]+'</span>'+L[k].n+'</b><small>'+D[k].length+' 首歌</small></a>'});
  if(adminOn)h+='<a class="card c-ad" href="#manage"><b>📄 管理歌曲資料</b><small>新增歌曲、刪除歌曲</small></a>';
  return h+'</div>'}
-const lang=k=>top(({zh:'🇹🇼',en:'🇺🇸',ko:'🇰🇷'})[k]+' '+L[k].n)+banner()+'<div class="bar" style="background:'+L[k].c+'"></div>'+rows(sorted(D[k]),false,null);
+let pg=1;const PER=20;
+function pager(p,n){const d=(c)=>c?' disabled':'';return '<div class="pager"><button class="pgb" data-a="first"'+d(p<=1)+'>第一頁</button><button class="pgb" data-a="prev"'+d(p<=1)+'>上一頁</button><span class="pgn">'+p+' / '+n+'</span><button class="pgb" data-a="next"'+d(p>=n)+'>下一頁</button><button class="pgb" data-a="last"'+d(p>=n)+'>最後一頁</button></div>'}
+function lang(k){
+ const all=sorted(D[k]),n=Math.max(1,Math.ceil(all.length/PER));
+ if(pg>n)pg=n;if(pg<1)pg=1;
+ return top(({zh:'🇹🇼',en:'🇺🇸',ko:'🇰🇷'})[k]+' '+L[k].n)+banner()+'<div class="bar" style="background:'+L[k].c+'"></div>'+rows(all.slice((pg-1)*PER,pg*PER),false,null)+(all.length?pager(pg,n):'')}
 const search=()=>top('🔍 搜尋')+banner()+'<div class="row"><select id="by" aria-label="搜尋方式"><option value="t">歌名</option><option value="a">歌手</option></select><input id="q" type="search" placeholder="輸入關鍵字" aria-label="關鍵字" autocomplete="off"></div><p class="meta" id="cnt"></p><div id="res"></div>';
 function newPage(){
  const all=[];
- ['zh','en','ko'].forEach(k=>D[k].forEach(x=>{if(x.ts)all.push({l:k,no:x.no,t:x.t,a:x.a,ts:x.ts})}));
- all.sort((x,y)=>y.ts-x.ts);
+ ['zh','en','ko'].forEach(k=>D[k].forEach(x=>all.push({l:k,no:x.no,t:x.t,a:x.a})));
+ all.sort((x,y)=>String(y.no).localeCompare(String(x.no),undefined,{numeric:true}));
  let h=top('🆕 新進歌曲')+banner();
  if(!ready&&configured)return h+'<div class="empty">載入中…</div>';
  if(!all.length)return h+'<div class="empty">還沒有新進歌曲。</div>';
  h+='<div class="tablewrap"><table><colgroup><col style="width:16%"><col style="width:18%"><col style="width:42%"><col style="width:24%"></colgroup><thead><tr><th>語言</th><th>曲號</th><th>歌名</th><th>歌手</th></tr></thead><tbody>';
- all.slice(0,50).forEach(x=>{h+='<tr><td><span class="tag" style="background:'+L[x.l].c+'">'+L[x.l].n+'</span></td><td class="no">'+esc(x.no)+'</td><td>'+esc(x.t)+'</td><td>'+esc(x.a)+'</td></tr>'});
+ all.slice(0,20).forEach(x=>{h+='<tr><td><span class="tag" style="background:'+L[x.l].c+'">'+L[x.l].n+'</span></td><td class="no">'+esc(x.no)+'</td><td>'+esc(x.t)+'</td><td>'+esc(x.a)+'</td></tr>'});
  return h+'</tbody></table></div>'}
 const del=()=>top('🗑️ 編輯/刪除歌曲',true)+banner()+'<p class="meta">先搜尋出歌曲，再按「編輯」或「刪除」。</p><div class="row"><select id="by" aria-label="搜尋方式"><option value="t">歌名</option><option value="a">歌手</option></select><input id="q" type="search" placeholder="輸入關鍵字" aria-label="關鍵字" autocomplete="off"></div><p class="meta" id="cnt"></p><div id="ed"></div><div id="res"></div>';
 const manage=()=>top('📄 管理歌曲資料')+banner()+'<div class="grid"><a class="card c-ad" href="#add" style="grid-column:span 3"><b>➕ 新增歌曲</b><small>輸入曲號、歌名、歌手</small></a><a class="card c-new" href="#delete"><b>🗑️ 編輯/刪除歌曲</b><small>先搜尋，再編輯或刪除</small></a><a class="card c-sr" href="#import" style="grid-column:span 6;min-height:90px"><b>📥 批次匯入</b><small>貼上或上傳多首歌曲一次新增</small></a></div>';
@@ -232,7 +242,13 @@ document.addEventListener('click',async e=>{
  if(!it)return;
  if(!confirm('確定要刪除這首歌嗎？\n\n曲號：'+it.no+'\n歌名：'+it.t+'\n歌手：'+it.a+'\n語言：'+L[b.dataset.l].n))return;
  try{await deleteDoc(doc(db,'songs',it.id))}catch(x){err='刪除失敗：'+x.message;route()}});
-addEventListener('hashchange',route);
+addEventListener('hashchange',()=>{pg=1;route()});
+document.addEventListener('click',e=>{
+ const b=e.target.closest('.pgb');if(!b||b.disabled)return;
+ const r=(location.hash||'#home').slice(1);if(!L[r])return;
+ const n=Math.max(1,Math.ceil(D[r].length/PER)),a=b.dataset.a;
+ pg=a==='first'?1:a==='prev'?pg-1:a==='next'?pg+1:n;
+ $('app').innerHTML=lang(r);window.scrollTo(0,0)});
 
 if(configured){
  db=getFirestore(initializeApp(firebaseConfig));
